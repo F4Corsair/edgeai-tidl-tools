@@ -9,3 +9,7 @@ lib
 model-artifacts
 outputs
 tools
+models
+dataset
+custom
+test

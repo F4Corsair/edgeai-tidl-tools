@@ -24,7 +24,10 @@ models:
   # ONNX Models
   cl-ort-resnet18-v1:
     path: ../../data/models/resnet18_opset9.onnx
-    inputs: ../../data/inputs/airshow.jpg
+    inputs: [
+      "../../data/inputs/airshow.jpg",
+      "../../../../dataset/calibration/000000000285.jpg",
+    ]
     pre_process_info:
       input_mean : [123.675, 116.28, 103.53]
       input_scale : [0.017125, 0.017507, 0.017429]
@@ -143,3 +146,220 @@ models:
     compile_options:
       'advanced_options:c7x_codegen' : 0
     runtime: tvmrt
+
+
+  # Custom Models
+
+  # CAUTION : model not trained
+  # python3 basic_example.py --compile --models yolo_s --verbose
+  # test on cpu
+  # python3 basic_example.py --infer --models yolo_s --verbose --disable_tidl_offload
+  yolo_s:
+    path: ../../../../models/yolo_s/yolox_s_lite_640x640_20220221_model.onnx
+    runtime: onnxrt
+    # num_frames: 148
+    num_frames: 3
+    inputs: [
+      "../../../../dataset/calibration/000000000285.jpg",
+      # "../../../../dataset/calibration/000000003255.jpg",
+      "../../../../dataset/calibration/000000008762.jpg",
+      "../../../../dataset/calibration/000000015335.jpg",
+      # "../../../../dataset/calibration/000000023023.jpg",
+      # "../../../../dataset/calibration/000000043581.jpg",
+      # "../../../../dataset/calibration/000000071711.jpg",
+      # "../../../../dataset/calibration/000000088218.jpg",
+      # "../../../../dataset/calibration/000000109055.jpg",
+      # "../../../../dataset/calibration/000000000802.jpg",
+      # "../../../../dataset/calibration/000000003501.jpg",
+      # "../../../../dataset/calibration/000000009400.jpg",
+      # "../../../../dataset/calibration/000000015440.jpg",
+      # "../../../../dataset/calibration/000000023126.jpg",
+      # "../../../../dataset/calibration/000000046031.jpg",
+      # "../../../../dataset/calibration/000000071756.jpg",
+      # "../../../../dataset/calibration/000000088269.jpg",
+      # "../../../../dataset/calibration/000000109441.jpg",
+      # "../../../../dataset/calibration/000000001000.jpg",
+      # "../../../../dataset/calibration/000000003845.jpg",
+      # "../../../../dataset/calibration/000000009772.jpg",
+      # "../../../../dataset/calibration/000000015660.jpg",
+      # "../../../../dataset/calibration/000000023359.jpg",
+      # "../../../../dataset/calibration/000000046804.jpg",
+      # "../../../../dataset/calibration/000000073118.jpg",
+      # "../../../../dataset/calibration/000000088462.jpg",
+      # "../../../../dataset/calibration/000000110999.jpg",
+      # "../../../../dataset/calibration/000000001268.jpg",
+      # "../../../../dataset/calibration/000000004395.jpg",
+      # "../../../../dataset/calibration/000000009891.jpg",
+      # "../../../../dataset/calibration/000000015746.jpg",
+      # "../../../../dataset/calibration/000000023666.jpg",
+      # "../../../../dataset/calibration/000000047121.jpg",
+      # "../../../../dataset/calibration/000000076625.jpg",
+      # "../../../../dataset/calibration/000000088848.jpg",
+      # "../../../../dataset/calibration/000000113051.jpg",
+      # "../../../../dataset/calibration/000000001296.jpg",
+      # "../../../../dataset/calibration/000000004495.jpg",
+      # "../../../../dataset/calibration/000000009914.jpg",
+      # "../../../../dataset/calibration/000000016439.jpg",
+      # "../../../../dataset/calibration/000000024021.jpg",
+      # "../../../../dataset/calibration/000000049091.jpg",
+      # "../../../../dataset/calibration/000000078032.jpg",
+      # "../../../../dataset/calibration/000000090155.jpg",
+      # "../../../../dataset/calibration/000000114049.jpg",
+      # "../../../../dataset/calibration/000000001425.jpg",
+      # "../../../../dataset/calibration/000000004795.jpg",
+      # "../../../../dataset/calibration/000000010363.jpg",
+      # "../../../../dataset/calibration/000000017115.jpg",
+      # "../../../../dataset/calibration/000000025096.jpg",
+      # "../../../../dataset/calibration/000000050165.jpg",
+      # "../../../../dataset/calibration/000000078915.jpg",
+      # "../../../../dataset/calibration/000000091654.jpg",
+      # "../../../../dataset/calibration/000000116479.jpg",
+      # "../../../../dataset/calibration/000000001503.jpg",
+      # "../../../../dataset/calibration/000000005001.jpg",
+      # "../../../../dataset/calibration/000000010995.jpg",
+      # "../../../../dataset/calibration/000000017178.jpg",
+      # "../../../../dataset/calibration/000000025181.jpg",
+      # "../../../../dataset/calibration/000000052007.jpg",
+      # "../../../../dataset/calibration/000000079014.jpg",
+      # "../../../../dataset/calibration/000000094751.jpg",
+      # "../../../../dataset/calibration/000000120572.jpg",
+      # "../../../../dataset/calibration/000000001532.jpg",
+      # "../../../../dataset/calibration/000000005477.jpg",
+      # "../../../../dataset/calibration/000000011511.jpg",
+      # "../../../../dataset/calibration/000000017627.jpg",
+      # "../../../../dataset/calibration/000000026204.jpg",
+      # "../../../../dataset/calibration/000000052412.jpg",
+      # "../../../../dataset/calibration/000000079837.jpg",
+      # "../../../../dataset/calibration/000000095069.jpg",
+      # "../../../../dataset/calibration/000000121153.jpg",
+      # "../../../../dataset/calibration/000000001584.jpg",
+      # "../../../../dataset/calibration/000000005600.jpg",
+      # "../../../../dataset/calibration/000000011615.jpg",
+      # "../../../../dataset/calibration/000000017959.jpg",
+      # "../../../../dataset/calibration/000000026465.jpg",
+      # "../../../../dataset/calibration/000000053909.jpg",
+      # "../../../../dataset/calibration/000000080413.jpg",
+      # "../../../../dataset/calibration/000000095899.jpg",
+      # "../../../../dataset/calibration/000000123321.jpg",
+      # "../../../../dataset/calibration/000000001675.jpg",
+      # "../../../../dataset/calibration/000000005992.jpg",
+      # "../../../../dataset/calibration/000000012120.jpg",
+      # "../../../../dataset/calibration/000000018193.jpg",
+      # "../../../../dataset/calibration/000000026564.jpg",
+      # "../../../../dataset/calibration/000000057725.jpg",
+      # "../../../../dataset/calibration/000000081594.jpg",
+      # "../../../../dataset/calibration/000000097230.jpg",
+      # "../../../../dataset/calibration/000000126107.jpg",
+      # "../../../../dataset/calibration/000000001761.jpg",
+      # "../../../../dataset/calibration/000000006012.jpg",
+      # "../../../../dataset/calibration/000000012667.jpg",
+      # "../../../../dataset/calibration/000000018837.jpg",
+      # "../../../../dataset/calibration/000000026926.jpg",
+      # "../../../../dataset/calibration/000000060363.jpg",
+      # "../../../../dataset/calibration/000000082765.jpg",
+      # "../../../../dataset/calibration/000000098261.jpg",
+      # "../../../../dataset/calibration/000000127494.jpg",
+      # "../../../../dataset/calibration/000000002006.jpg",
+      # "../../../../dataset/calibration/000000006614.jpg",
+      # "../../../../dataset/calibration/000000013177.jpg",
+      # "../../../../dataset/calibration/000000019432.jpg",
+      # "../../../../dataset/calibration/000000028452.jpg",
+      # "../../../../dataset/calibration/000000064084.jpg",
+      # "../../../../dataset/calibration/000000084170.jpg",
+      # "../../../../dataset/calibration/000000100723.jpg",
+      # "../../../../dataset/calibration/000000128598.jpg",
+      # "../../../../dataset/calibration/000000002157.jpg",
+      # "../../../../dataset/calibration/000000007108.jpg",
+      # "../../../../dataset/calibration/000000013659.jpg",
+      # "../../../../dataset/calibration/000000019786.jpg",
+      # "../../../../dataset/calibration/000000028993.jpg",
+      # "../../../../dataset/calibration/000000064359.jpg",
+      # "../../../../dataset/calibration/000000084270.jpg",
+      # "../../../../dataset/calibration/000000102805.jpg",
+      # "../../../../dataset/calibration/000000002261.jpg",
+      # "../../../../dataset/calibration/000000007795.jpg",
+      # "../../../../dataset/calibration/000000013774.jpg",
+      # "../../../../dataset/calibration/000000021167.jpg",
+      # "../../../../dataset/calibration/000000029675.jpg",
+      # "../../../../dataset/calibration/000000064574.jpg",
+      # "../../../../dataset/calibration/000000084362.jpg",
+      # "../../../../dataset/calibration/000000105455.jpg",
+      # "../../../../dataset/calibration/000000002299.jpg",
+      # "../../../../dataset/calibration/000000007816.jpg",
+      # "../../../../dataset/calibration/000000014226.jpg",
+      # "../../../../dataset/calibration/000000021839.jpg",
+      # "../../../../dataset/calibration/000000030675.jpg",
+      # "../../../../dataset/calibration/000000066135.jpg",
+      # "../../../../dataset/calibration/000000084752.jpg",
+      # "../../../../dataset/calibration/000000106563.jpg",
+      # "../../../../dataset/calibration/000000002587.jpg",
+      # "../../../../dataset/calibration/000000007991.jpg",
+      # "../../../../dataset/calibration/000000014380.jpg",
+      # "../../../../dataset/calibration/000000022396.jpg",
+      # "../../../../dataset/calibration/000000031118.jpg",
+      # "../../../../dataset/calibration/000000067213.jpg",
+      # "../../../../dataset/calibration/000000086582.jpg",
+      # "../../../../dataset/calibration/000000107094.jpg",
+      # "../../../../dataset/calibration/000000003156.jpg",
+      # "../../../../dataset/calibration/000000008277.jpg",
+      # "../../../../dataset/calibration/000000014473.jpg",
+      # "../../../../dataset/calibration/000000022755.jpg",
+      # "../../../../dataset/calibration/000000032081.jpg",
+      # "../../../../dataset/calibration/000000070229.jpg",
+      # "../../../../dataset/calibration/000000088040.jpg",
+      # "../../../../dataset/calibration/000000108026.jpg",
+    ]
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [0.003921569, 0.003921569, 0.003921569]
+    post_process_info:
+      task_type: "detection"
+      # labels: ../../../../models/yolo_s/labels.txt
+      # label_offset: 1
+      framework: "MMDetection"
+    compile_options:
+      "object_detection:meta_layers_names_list" : ../../../../models/yolo_s/yolox_s_lite_640x640_20220221_model.prototxt
+      "object_detection:meta_arch_type" : 6
+
+
+  # python3 basic_example.py --compile --models yolo7 --verbose
+  # python3 basic_example.py --infer --models yolo7 --verbose
+  yolo7:
+    path: ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.onnx
+    runtime: onnxrt
+    # num_frames: 10
+    num_frames: 20
+    inputs: [
+      "../../../../dataset/calibration/000000000285.jpg",
+      "../../../../dataset/calibration/000000003255.jpg",
+      "../../../../dataset/calibration/000000008762.jpg",
+      "../../../../dataset/calibration/000000015335.jpg",
+      "../../../../dataset/calibration/000000023023.jpg",
+      "../../../../dataset/calibration/000000043581.jpg",
+      "../../../../dataset/calibration/000000071711.jpg",
+      "../../../../dataset/calibration/000000088218.jpg",
+      "../../../../dataset/calibration/000000109055.jpg",
+      "../../../../dataset/calibration/000000000802.jpg",
+      # 
+      "../../../../dataset/calibration/000000003501.jpg",
+      "../../../../dataset/calibration/000000009400.jpg",
+      "../../../../dataset/calibration/000000015440.jpg",
+      "../../../../dataset/calibration/000000023126.jpg",
+      "../../../../dataset/calibration/000000046031.jpg",
+      "../../../../dataset/calibration/000000071756.jpg",
+      "../../../../dataset/calibration/000000088269.jpg",
+      "../../../../dataset/calibration/000000109441.jpg",
+      "../../../../dataset/calibration/000000001000.jpg",
+      "../../../../dataset/calibration/000000003845.jpg",
+    ]
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [0.003921569, 0.003921569, 0.003921569]
+    post_process_info:
+      task_type: "detection"
+      labels: ../../../../models/yolo_s/labels.txt
+      label_offset: 1
+      framework: "yolo"
+    compile_options:
+      "object_detection:meta_layers_names_list" : ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.prototxt
+      "object_detection:meta_arch_type" : 6

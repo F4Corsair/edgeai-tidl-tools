@@ -43,6 +43,11 @@ class ONNXRT:
         self.output_details = None
         self.session_options = onnxruntime.SessionOptions()
 
+        # TEST: multi-threading
+        self.session_options.execution_mode = onnxruntime.ExecutionMode.ORT_PARALLEL
+        self.session_options.intra_op_num_threads = 4
+        self.session_options.inter_op_num_threads = 2
+
     def create_import(self, options : dict = None):
         """
         Create import session

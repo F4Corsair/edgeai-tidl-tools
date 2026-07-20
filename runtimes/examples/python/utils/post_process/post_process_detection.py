@@ -19,12 +19,13 @@ class PostProcessDetection():
         Args:
             params (Dict): Post process parameters
         """
+        self.params = params
         self.framework = params.get('framework', None)
         self.od_type = params.get('od_type', None)
         if self.framework is None and self.od_type is None:
             raise ValueError(f"[ERROR] params is missing 'framework' or 'od_type'")
         
-        supported_framework = ['MMDetection']
+        supported_framework = ['MMDetection', 'yolo']
         supported_od_type = ['SSD', 'YoloV5', 'HasDetectionPostProcLayer', 'EfficientDetLite']
 
         if self.framework:
@@ -54,6 +55,60 @@ class PostProcessDetection():
         img = input.convert("RGBA")
         draw = ImageDraw.Draw(img)
         detections = ""
+
+        # Customized Yolo
+        if self.framework == "yolo":
+            try:
+                self.labels_path = self.params.get('labels', None)
+                with open(self.labels_path, 'r', encoding='utf-8') as f:
+                    label_names = [line.strip() for line in f]
+            except Exception as e:
+                print(f"failed to read labels: {e}")
+
+            outputs = [np.squeeze(output_i) for output_i in outputs]
+            if len(outputs[0].shape) == 2:
+                num_boxes = int(outputs[0].shape[0])
+                for i in range(num_boxes):
+                    conf = outputs[0][i][4]
+                    xmin = int(outputs[0][i][0])
+                    ymin = int(outputs[0][i][1])
+                    xmax = int(outputs[0][i][2])
+                    ymax = int(outputs[0][i][3])
+                    label = int(outputs[0][i][5])
+
+                    if conf > 0.3:
+                        color = post_process_utils.COLORS_LIST[label % len(post_process_utils.COLORS_LIST)]
+                        draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
+                        
+                        text_position = (xmin, ymin - 1)
+                        try:
+                            draw.text(text_position, label_names[label], fill=color)
+                            detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {label_names[label]}\n"
+                        except:
+                            draw.text(text_position, str(label), fill=color)
+                            detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {label}\n"
+
+
+            elif len(outputs[0].shape) == 1:
+                num_boxes = 1
+                for i in range(num_boxes):
+                    conf = outputs[i][4]
+                    xmin = int(outputs[i][0])
+                    ymin = int(outputs[i][1])
+                    xmax = int(outputs[i][2])
+                    ymax = int(outputs[i][3])
+                    label = int(outputs[0][i][5])
+                    if conf > 0.3:
+                        color = post_process_utils.COLORS_LIST[label % len(post_process_utils.COLORS_LIST)]
+                        draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
+
+                        text_position = (xmin, ymin - 5)
+                        try:
+                            draw.text(text_position, label_names[label], fill=color)
+                            detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {label_names[label]}\n"
+                        except:
+                            draw.text(text_position, str(label), fill=color)
+                            detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {label}\n"
 
         # MMDetection
         if self.framework == "MMDetection":
