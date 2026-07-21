@@ -1,0 +1,23 @@
+services:
+  tidl-tools:
+    image: edgeai_tidl_tools_x86_ubuntu_22_gpu
+    container_name: tidl-tools
+
+    working_dir: /home/root
+
+    stdin_open: true
+    tty: true
+
+    shm_size: 4096m
+
+    gpus: all
+
+    volumes:
+      - ~/Documents/dockers/edgeai-tidl-tools:/home/root
+
+    command: tail -f /dev/null
+
+    restart: unless-stopped
+
+# notice: verify image existance
+# TIDL_TOOLS_TYPE=GPU ./scripts/docker/build_docker.sh
