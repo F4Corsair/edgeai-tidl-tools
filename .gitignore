@@ -9,3 +9,8 @@ lib
 model-artifacts
 outputs
 tools
+
+# Custom
+dataset
+models
+test/venv
