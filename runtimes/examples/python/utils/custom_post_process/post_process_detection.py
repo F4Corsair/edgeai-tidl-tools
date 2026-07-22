@@ -60,7 +60,6 @@ class PostProcessDetection():
         # Customized Yolo
         if self.framework == "yolo":
             try:
-                self.labels_path = self.params.get('labels', None)
                 with open(self.labels_path, 'r', encoding='utf-8') as f:
                     label_names = [line.strip() for line in f]
             except Exception as e:
