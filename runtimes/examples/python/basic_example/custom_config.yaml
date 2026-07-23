@@ -1,0 +1,66 @@
+compile_options:
+  "debug_level" : 0
+  "tensor_bits": 8
+  "accuracy_level": 1
+  "advanced_options:calibration_frames": 2
+  "advanced_options:calibration_iterations": 5
+  "advanced_options:mixed_precision_factor": -1
+  "advanced_options:quantization_scale_type": 0
+  "advanced_options:high_resolution_optimization": 0
+  "advanced_options:pre_batchnorm_fold": 1
+  "ti_internal_nc_flag": 1601
+  "advanced_options:activation_clipping": 1
+  "advanced_options:weight_clipping": 1
+  "advanced_options:bias_calibration": 1
+  "advanced_options:channel_wise_quantization": 0
+  "advanced_options:add_data_convert_ops": 3
+  "advanced_options:inference_mode": 0
+  "advanced_options:num_cores": 1
+
+infer_options:
+  "debug_level" : 0
+
+models:
+  # Custom Models
+
+  # python3 custom_example.py --compile --models yolo7 --verbose
+  # python3 custom_example.py --infer --models yolo7 --verbose
+  yolo7:
+    path: ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.onnx
+    runtime: onnxrt
+    num_frames: 10
+    # num_frames: 20
+    inputs: [
+      "../../../../dataset/calibration/000000000285.jpg",
+      "../../../../dataset/calibration/000000003255.jpg",
+      "../../../../dataset/calibration/000000008762.jpg",
+      "../../../../dataset/calibration/000000015335.jpg",
+      "../../../../dataset/calibration/000000023023.jpg",
+      "../../../../dataset/calibration/000000043581.jpg",
+      "../../../../dataset/calibration/000000071711.jpg",
+      "../../../../dataset/calibration/000000088218.jpg",
+      "../../../../dataset/calibration/000000109055.jpg",
+      "../../../../dataset/calibration/000000000802.jpg",
+      # 
+      # "../../../../dataset/calibration/000000003501.jpg",
+      # "../../../../dataset/calibration/000000009400.jpg",
+      # "../../../../dataset/calibration/000000015440.jpg",
+      # "../../../../dataset/calibration/000000023126.jpg",
+      # "../../../../dataset/calibration/000000046031.jpg",
+      # "../../../../dataset/calibration/000000071756.jpg",
+      # "../../../../dataset/calibration/000000088269.jpg",
+      # "../../../../dataset/calibration/000000109441.jpg",
+      # "../../../../dataset/calibration/000000001000.jpg",
+      # "../../../../dataset/calibration/000000003845.jpg",
+    ]
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [0.003921569, 0.003921569, 0.003921569]
+    post_process_info:
+      task_type: "detection"
+      labels: ../../../../models/yolo_s/labels.txt
+      # label_offset: 1
+      framework: "yolo"
+    compile_options:
+      "object_detection:meta_layers_names_list" : ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.prototxt
+      "object_detection:meta_arch_type" : 6
