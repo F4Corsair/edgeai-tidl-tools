@@ -21,10 +21,14 @@ class PostProcessDetection():
         """
         self.framework = params.get('framework', None)
         self.od_type = params.get('od_type', None)
+        self.label_names = []
+        if self.framework == 'yolo' and params.get('labels'):
+            with open(params['labels'], 'r', encoding='utf-8') as f:
+                self.label_names = [line.strip() for line in f]
         if self.framework is None and self.od_type is None:
             raise ValueError(f"[ERROR] params is missing 'framework' or 'od_type'")
         
-        supported_framework = ['MMDetection']
+        supported_framework = ['MMDetection', 'yolo']
         supported_od_type = ['SSD', 'YoloV5', 'HasDetectionPostProcLayer', 'EfficientDetLite']
 
         if self.framework:
@@ -86,6 +90,17 @@ class PostProcessDetection():
                         draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
                         detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}]\n"
         
+        # Single output with rows of [xmin, ymin, xmax, ymax, conf, label]
+        elif self.framework == "yolo":
+            for xmin, ymin, xmax, ymax, conf, label in np.reshape(outputs[0], (-1, 6)):
+                if conf > 0.3:
+                    xmin, ymin, xmax, ymax, label = (int(v) for v in (xmin, ymin, xmax, ymax, label))
+                    name = self.label_names[label] if label < len(self.label_names) else str(label)
+                    color = post_process_utils.COLORS_LIST[label % len(post_process_utils.COLORS_LIST)]
+                    draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
+                    draw.text((xmin, ymin - 1), name, fill=color)
+                    detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {name}\n"
+
         # SSD
         elif self.od_type == "SSD":
             outputs = [np.squeeze(output_i) for output_i in outputs]

@@ -1,0 +1,86 @@
+# Custom models of this fork. TI's config.yaml is left untouched.
+# Run from this directory:
+#   python3 basic_example.py --config custom_config.yaml --compile --models <key> --verbose
+#   python3 basic_example.py --config custom_config.yaml --infer   --models <key> --verbose
+# The common options below are a copy of those in config.yaml (11_02_04_00).
+
+compile_options:
+  "debug_level" : 0
+  "tensor_bits": 8
+  "accuracy_level": 1
+  "advanced_options:calibration_frames": 2
+  "advanced_options:calibration_iterations": 5
+  "advanced_options:mixed_precision_factor": -1
+  "advanced_options:quantization_scale_type": 0
+  "advanced_options:high_resolution_optimization": 0
+  "advanced_options:pre_batchnorm_fold": 1
+  "ti_internal_nc_flag": 1601
+  "advanced_options:activation_clipping": 1
+  "advanced_options:weight_clipping": 1
+  "advanced_options:bias_calibration": 1
+  "advanced_options:channel_wise_quantization": 0
+  "advanced_options:add_data_convert_ops": 3
+  "advanced_options:inference_mode": 0
+  "advanced_options:num_cores": 1
+
+infer_options:
+  "debug_level" : 0
+
+
+models:
+  # Carried over from archive/dev/11_02_04_00.
+  # This model expects 0-255 input. The archived config scaled it by 1/255, which gave no detections.
+  yolo_s:
+    path: ../../../../models/yolo_s/yolox_s_lite_640x640_20220221_model.onnx
+    runtime: onnxrt
+    num_frames: 3
+    inputs:
+      - ../../../../dataset/calibration/000000000285.jpg
+      - ../../../../dataset/calibration/000000008762.jpg
+      - ../../../../dataset/calibration/000000015335.jpg
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [1.0, 1.0, 1.0]
+    post_process_info:
+      task_type: "detection"
+      framework: "MMDetection"
+    compile_options:
+      "object_detection:meta_layers_names_list": ../../../../models/yolo_s/yolox_s_lite_640x640_20220221_model.prototxt
+      "object_detection:meta_arch_type": 6
+
+  # Carried over from archive/dev/11_02_04_00.
+  yolo7:
+    path: ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.onnx
+    runtime: onnxrt
+    num_frames: 20
+    inputs:
+      - ../../../../dataset/calibration/000000000285.jpg
+      - ../../../../dataset/calibration/000000003255.jpg
+      - ../../../../dataset/calibration/000000008762.jpg
+      - ../../../../dataset/calibration/000000015335.jpg
+      - ../../../../dataset/calibration/000000023023.jpg
+      - ../../../../dataset/calibration/000000043581.jpg
+      - ../../../../dataset/calibration/000000071711.jpg
+      - ../../../../dataset/calibration/000000088218.jpg
+      - ../../../../dataset/calibration/000000109055.jpg
+      - ../../../../dataset/calibration/000000000802.jpg
+      - ../../../../dataset/calibration/000000003501.jpg
+      - ../../../../dataset/calibration/000000009400.jpg
+      - ../../../../dataset/calibration/000000015440.jpg
+      - ../../../../dataset/calibration/000000023126.jpg
+      - ../../../../dataset/calibration/000000046031.jpg
+      - ../../../../dataset/calibration/000000071756.jpg
+      - ../../../../dataset/calibration/000000088269.jpg
+      - ../../../../dataset/calibration/000000109441.jpg
+      - ../../../../dataset/calibration/000000001000.jpg
+      - ../../../../dataset/calibration/000000003845.jpg
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [0.003921569, 0.003921569, 0.003921569]
+    post_process_info:
+      task_type: "detection"
+      labels: ../../../../models/yolo_s/labels.txt  # resolved from the current directory
+      framework: "yolo"
+    compile_options:
+      "object_detection:meta_layers_names_list": ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.prototxt
+      "object_detection:meta_arch_type": 6

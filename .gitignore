@@ -9,3 +9,9 @@ lib
 model-artifacts
 outputs
 tools
+
+# Local-only working data (fork)
+/models
+/dataset
+/test
+/archive
