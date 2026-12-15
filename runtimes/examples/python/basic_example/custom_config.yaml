@@ -84,3 +84,156 @@ models:
     compile_options:
       "object_detection:meta_layers_names_list": ../../../../models/yolo7/yolov7_l_coco_lite_640x640_20250109_model.prototxt
       "object_detection:meta_arch_type": 6
+
+  # ---------------------------------------------------------------------------
+  # Dilemma zone models. Compile overwrites the ONNX file, so use a copy:
+  #   mkdir -p models/<model>/work && cp models/<model>/model/*.onnx models/<model>/work/
+  # Keep 32 calibration frames: more can degrade accuracy on 11_02_04_00 (TIDL-12412).
+  # See reports/2026-12-15_stopline_traffic_light_plan.md
+  # ---------------------------------------------------------------------------
+
+  # Traffic light detection, all layers 16-bit (default)
+  traffic_light:
+    path: ../../../../models/traffic_light/work/traffic_v2_yolox_nano_lite_960x416.onnx
+    runtime: onnxrt
+    num_frames: 32
+    inputs: &traffic_light_inputs
+      - ../../../../models/traffic_light/calibration/images/01_512_DD_0126_CF_039.jpg
+      - ../../../../models/traffic_light/calibration/images/02_512_DN_0846_CF_019.jpg
+      - ../../../../models/traffic_light/calibration/images/03_512_HD_0860_CF_011.jpg
+      - ../../../../models/traffic_light/calibration/images/04_512_ND_0007_CF_027.jpg
+      - ../../../../models/traffic_light/calibration/images/05_512_NN_0743_CF_002.jpg
+      - ../../../../models/traffic_light/calibration/images/06_512_NR_0618_CF_002.jpg
+      - ../../../../models/traffic_light/calibration/images/07_512_NS_0560_CF_038.jpg
+      - ../../../../models/traffic_light/calibration/images/08_512_RD_0308_CF_024.jpg
+      - ../../../../models/traffic_light/calibration/images/09_512_RN_0704_CF_044.jpg
+      - ../../../../models/traffic_light/calibration/images/10_512_SD_0468_CF_026.jpg
+      - ../../../../models/traffic_light/calibration/images/11_512_SN_1799_CF_018.jpg
+      - ../../../../models/traffic_light/calibration/images/12_08_131324_221114_26.jpg
+      - ../../../../models/traffic_light/calibration/images/13_21_093549_220624_20.jpg
+      - ../../../../models/traffic_light/calibration/images/14_22_070535_221020_07.jpg
+      - ../../../../models/traffic_light/calibration/images/15_21_082833_220624_22.jpg
+      - ../../../../models/traffic_light/calibration/images/16_08_104611_220615_33.jpg
+      - ../../../../models/traffic_light/calibration/images/17_512_DD_0180_CF_013.jpg
+      - ../../../../models/traffic_light/calibration/images/18_512_DN_1420_CF_022.jpg
+      - ../../../../models/traffic_light/calibration/images/19_512_HD_0949_CF_049.jpg
+      - ../../../../models/traffic_light/calibration/images/20_512_ND_0205_CF_001.jpg
+      - ../../../../models/traffic_light/calibration/images/21_512_NN_1177_CF_031.jpg
+      - ../../../../models/traffic_light/calibration/images/22_512_NR_0634_CF_047.jpg
+      - ../../../../models/traffic_light/calibration/images/23_512_NS_0591_CF_035.jpg
+      - ../../../../models/traffic_light/calibration/images/24_512_RD_0426_CF_027.jpg
+      - ../../../../models/traffic_light/calibration/images/25_512_DD_0136_CF_006.jpg
+      - ../../../../models/traffic_light/calibration/images/26_512_HD_1117_CF_025.jpg
+      - ../../../../models/traffic_light/calibration/images/27_512_ND_0234_CF_011.jpg
+      - ../../../../models/traffic_light/calibration/images/28_512_RD_1523_CF_017.jpg
+      - ../../../../models/traffic_light/calibration/images/29_512_RN_1649_CF_008.jpg
+      - ../../../../models/traffic_light/calibration/images/30_08_132044_221114_34.jpg
+      - ../../../../models/traffic_light/calibration/images/31_21_093929_220624_35.jpg
+      - ../../../../models/traffic_light/calibration/images/32_21_195309_220825_11.jpg
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [1.0, 1.0, 1.0]
+      reverse_channels: true  # the model expects BGR
+    post_process_info:
+      task_type: "detection"
+      framework: "yolox_raw"
+      labels: ["red", "yellow", "green", "green arrow", "red and green arrow", "green and green arrow", "etc"]
+    compile_options:
+      "debug_level": 1
+      "tensor_bits": 16
+      "max_num_subgraphs": 16
+      "advanced_options:calibration_frames": 32
+      "advanced_options:calibration_iterations": 10
+
+  # 8-bit with 16-bit stem, neck and head. Use only if traffic_light is too slow on the board
+  traffic_light_fast:
+    path: ../../../../models/traffic_light/work/traffic_v2_yolox_nano_lite_960x416.onnx
+    runtime: onnxrt
+    num_frames: 32
+    inputs: *traffic_light_inputs
+    pre_process_info:
+      input_mean: [0.0, 0.0, 0.0]
+      input_scale: [1.0, 1.0, 1.0]
+      reverse_channels: true  # the model expects BGR
+    post_process_info:
+      task_type: "detection"
+      framework: "yolox_raw"
+      labels: ["red", "yellow", "green", "green arrow", "red and green arrow", "green and green arrow", "etc"]
+    compile_options:
+      "debug_level": 1
+      "tensor_bits": 8
+      "max_num_subgraphs": 16
+      "advanced_options:calibration_frames": 32
+      "advanced_options:calibration_iterations": 10
+      "advanced_options:output_feature_16bit_names_list": "/backbone/stem/conv_in/conv/Conv_output_0,/backbone/stem/conv/activate/Relu_output_0,/bbox_head/multi_level_conv_reg.0/Conv_output_0,/bbox_head/multi_level_conv_obj.0/Conv_output_0,/bbox_head/multi_level_conv_cls.0/Conv_output_0,/bbox_head/multi_level_conv_reg.1/Conv_output_0,/bbox_head/multi_level_conv_obj.1/Conv_output_0,/bbox_head/multi_level_conv_cls.1/Conv_output_0,/bbox_head/multi_level_conv_reg.2/Conv_output_0,/bbox_head/multi_level_conv_obj.2/Conv_output_0,/bbox_head/multi_level_conv_cls.2/Conv_output_0,p8,p16,p32,/neck/reduce_layers.0/conv/Conv_output_0,/neck/reduce_layers.0/activate/Relu_output_0,/neck/upsample/Resize_output_0,/neck/Concat_output_0,/neck/top_down_blocks.0/short_conv/conv/Conv_output_0,/neck/top_down_blocks.0/short_conv/activate/Relu_output_0,/neck/top_down_blocks.0/main_conv/conv/Conv_output_0,/neck/top_down_blocks.0/main_conv/activate/Relu_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv1/activate/Relu_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv2/activate/Relu_output_0,/neck/top_down_blocks.0/Concat_output_0,/neck/top_down_blocks.0/final_conv/conv/Conv_output_0,/neck/top_down_blocks.0/final_conv/activate/Relu_output_0,/neck/reduce_layers.1/conv/Conv_output_0,/neck/reduce_layers.1/activate/Relu_output_0,/neck/upsample_1/Resize_output_0,/neck/Concat_1_output_0,/neck/top_down_blocks.1/short_conv/conv/Conv_output_0,/neck/top_down_blocks.1/short_conv/activate/Relu_output_0,/neck/top_down_blocks.1/main_conv/conv/Conv_output_0,/neck/top_down_blocks.1/main_conv/activate/Relu_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv1/activate/Relu_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv2/activate/Relu_output_0,/neck/top_down_blocks.1/Concat_output_0,/neck/top_down_blocks.1/final_conv/conv/Conv_output_0,/neck/top_down_blocks.1/final_conv/activate/Relu_output_0,/neck/downsamples.0/conv/Conv_output_0,/neck/downsamples.0/activate/Relu_output_0,/neck/Concat_2_output_0,/neck/bottom_up_blocks.0/short_conv/conv/Conv_output_0,/neck/bottom_up_blocks.0/short_conv/activate/Relu_output_0,/neck/bottom_up_blocks.0/main_conv/conv/Conv_output_0,/neck/bottom_up_blocks.0/main_conv/activate/Relu_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv1/activate/Relu_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv2/activate/Relu_output_0,/neck/bottom_up_blocks.0/Concat_output_0,/neck/bottom_up_blocks.0/final_conv/conv/Conv_output_0,/neck/bottom_up_blocks.0/final_conv/activate/Relu_output_0,/neck/downsamples.1/conv/Conv_output_0,/neck/downsamples.1/activate/Relu_output_0,/neck/Concat_3_output_0,/neck/bottom_up_blocks.1/short_conv/conv/Conv_output_0,/neck/bottom_up_blocks.1/short_conv/activate/Relu_output_0,/neck/bottom_up_blocks.1/main_conv/conv/Conv_output_0,/neck/bottom_up_blocks.1/main_conv/activate/Relu_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv1/activate/Relu_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv2/activate/Relu_output_0,/neck/bottom_up_blocks.1/Concat_output_0,/neck/bottom_up_blocks.1/final_conv/conv/Conv_output_0,/neck/bottom_up_blocks.1/final_conv/activate/Relu_output_0,/neck/out_convs.0/conv/Conv_output_0,/neck/out_convs.0/activate/Relu_output_0,/neck/out_convs.1/conv/Conv_output_0,/neck/out_convs.1/activate/Relu_output_0,/neck/out_convs.2/conv/Conv_output_0,/neck/out_convs.2/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.0/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.1/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.1/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.0/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.1/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.0/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.1/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.1/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.0/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.1/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.0/activate/Relu_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.1/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.1/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.0/activate/Relu_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.1/activate/Relu_output_0"
+      "advanced_options:params_16bit_names_list": "/backbone/stem/conv_in/conv/Conv_output_0,/backbone/stem/conv/conv/Conv_output_0,/bbox_head/multi_level_conv_reg.0/Conv_output_0,/bbox_head/multi_level_conv_obj.0/Conv_output_0,/bbox_head/multi_level_conv_cls.0/Conv_output_0,/bbox_head/multi_level_conv_reg.1/Conv_output_0,/bbox_head/multi_level_conv_obj.1/Conv_output_0,/bbox_head/multi_level_conv_cls.1/Conv_output_0,/bbox_head/multi_level_conv_reg.2/Conv_output_0,/bbox_head/multi_level_conv_obj.2/Conv_output_0,/bbox_head/multi_level_conv_cls.2/Conv_output_0,/neck/reduce_layers.0/conv/Conv_output_0,/neck/top_down_blocks.0/short_conv/conv/Conv_output_0,/neck/top_down_blocks.0/main_conv/conv/Conv_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/top_down_blocks.0/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/top_down_blocks.0/final_conv/conv/Conv_output_0,/neck/reduce_layers.1/conv/Conv_output_0,/neck/top_down_blocks.1/short_conv/conv/Conv_output_0,/neck/top_down_blocks.1/main_conv/conv/Conv_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/top_down_blocks.1/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/top_down_blocks.1/final_conv/conv/Conv_output_0,/neck/downsamples.0/conv/Conv_output_0,/neck/bottom_up_blocks.0/short_conv/conv/Conv_output_0,/neck/bottom_up_blocks.0/main_conv/conv/Conv_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/bottom_up_blocks.0/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/bottom_up_blocks.0/final_conv/conv/Conv_output_0,/neck/downsamples.1/conv/Conv_output_0,/neck/bottom_up_blocks.1/short_conv/conv/Conv_output_0,/neck/bottom_up_blocks.1/main_conv/conv/Conv_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv1/conv/Conv_output_0,/neck/bottom_up_blocks.1/blocks/blocks.0/conv2/conv/Conv_output_0,/neck/bottom_up_blocks.1/final_conv/conv/Conv_output_0,/neck/out_convs.0/conv/Conv_output_0,/neck/out_convs.1/conv/Conv_output_0,/neck/out_convs.2/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.0/multi_level_cls_convs.0.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.0/multi_level_reg_convs.0.1/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.1/multi_level_cls_convs.1.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.1/multi_level_reg_convs.1.1/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.0/conv/Conv_output_0,/bbox_head/multi_level_cls_convs.2/multi_level_cls_convs.2.1/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.0/conv/Conv_output_0,/bbox_head/multi_level_reg_convs.2/multi_level_reg_convs.2.1/conv/Conv_output_0"
+
+  # Stop line / crosswalk segmentation, 8-bit with five 16-bit outputs (default)
+  stopline:
+    path: ../../../../models/stopline/work/stopline71621_mnv2_deeplabv3lite_960x416.onnx
+    runtime: onnxrt
+    num_frames: 32
+    inputs: &stopline_inputs
+      - ../../../../models/stopline/calibration/images/01_08_103256_220928_17.jpg
+      - ../../../../models/stopline/calibration/images/02_22_070255_221020_01.jpg
+      - ../../../../models/stopline/calibration/images/03_21_093909_220624_01.jpg
+      - ../../../../models/stopline/calibration/images/04_21_084413_220624_35.jpg
+      - ../../../../models/stopline/calibration/images/05_21_092109_220624_39.jpg
+      - ../../../../models/stopline/calibration/images/06_08_151854_220613_12.jpg
+      - ../../../../models/stopline/calibration/images/07_21_092609_220624_20.jpg
+      - ../../../../models/stopline/calibration/images/08_21_195909_220825_19.jpg
+      - ../../../../models/stopline/calibration/images/09_08_151834_220613_14.jpg
+      - ../../../../models/stopline/calibration/images/10_21_110756_220622_40.jpg
+      - ../../../../models/stopline/calibration/images/11_22_085851_221019_15.jpg
+      - ../../../../models/stopline/calibration/images/12_21_194953_220621_30.jpg
+      - ../../../../models/stopline/calibration/images/13_22_082606_220624_33.jpg
+      - ../../../../models/stopline/calibration/images/14_08_102940_220615_34.jpg
+      - ../../../../models/stopline/calibration/images/15_21_081213_220624_05.jpg
+      - ../../../../models/stopline/calibration/images/16_21_094709_220624_35.jpg
+      - ../../../../models/stopline/calibration/images/17_08_103256_220928_01.jpg
+      - ../../../../models/stopline/calibration/images/18_22_070255_221020_08.jpg
+      - ../../../../models/stopline/calibration/images/19_21_093909_220624_31.jpg
+      - ../../../../models/stopline/calibration/images/20_08_143756_221012_01.jpg
+      - ../../../../models/stopline/calibration/images/21_22_073505_221020_01.jpg
+      - ../../../../models/stopline/calibration/images/22_21_112222_220623_01.jpg
+      - ../../../../models/stopline/calibration/images/23_21_195725_220817_01.jpg
+      - ../../../../models/stopline/calibration/images/24_21_104225_220623_01.jpg
+      - ../../../../models/stopline/calibration/images/25_21_101854_220624_01.jpg
+      - ../../../../models/stopline/calibration/images/26_08_144724_220615_01.jpg
+      - ../../../../models/stopline/calibration/images/27_08_143658_220627_01.jpg
+      - ../../../../models/stopline/calibration/images/28_21_084413_220624_01.jpg
+      - ../../../../models/stopline/calibration/images/29_08_191419_220629_01.jpg
+      - ../../../../models/stopline/calibration/images/30_21_092109_220624_01.jpg
+      - ../../../../models/stopline/calibration/images/31_08_134339_221012_01.jpg
+      - ../../../../models/stopline/calibration/images/32_21_105205_220623_01.jpg
+    pre_process_info:
+      input_mean: [123.675, 116.28, 103.53]
+      input_scale: [0.01712475, 0.01750700, 0.01742919]
+    post_process_info:
+      task_type: "segmentation"
+    compile_options:
+      "debug_level": 1
+      "tensor_bits": 8
+      "max_num_subgraphs": 16
+      "advanced_options:calibration_frames": 32
+      "advanced_options:calibration_iterations": 10
+      "advanced_options:output_feature_16bit_names_list": "/network/encoder/features.0/features.0.2/Relu_output_0,/network/decoders.0/cat/Concat_output_0,/network/decoders.0/pred/pred.0/pred.0.0/Conv_output_0,/network/decoders.0/pred/pred.1/pred.1.0/Conv_output_0,logits"
+      "advanced_options:params_16bit_names_list": "/network/encoder/features.0/features.0.2/Relu_output_0,/network/decoders.0/pred/pred.0/pred.0.0/Conv_output_0,/network/decoders.0/pred/pred.1/pred.1.0/Conv_output_0"
+
+  # All layers 16-bit. Use if compiling stopline crashes (TIDL-12688)
+  stopline_16bit:
+    path: ../../../../models/stopline/work/stopline71621_mnv2_deeplabv3lite_960x416.onnx
+    runtime: onnxrt
+    num_frames: 32
+    inputs: *stopline_inputs
+    pre_process_info:
+      input_mean: [123.675, 116.28, 103.53]
+      input_scale: [0.01712475, 0.01750700, 0.01742919]
+    post_process_info:
+      task_type: "segmentation"
+    compile_options:
+      "debug_level": 1
+      "tensor_bits": 16
+      "max_num_subgraphs": 16
+      "advanced_options:calibration_frames": 32
+      "advanced_options:calibration_iterations": 10

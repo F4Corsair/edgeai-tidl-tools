@@ -46,7 +46,8 @@ class PostProcessSegmentation():
         draw = ImageDraw.Draw(img)
 
         if outputs.ndim > 2:
-            outputs = outputs.argmax(axis=2)
+            # Class scores are [C, H, W] if the first dimension is the smallest, [H, W, C] otherwise
+            outputs = outputs.argmax(axis=0 if outputs.shape[0] < min(outputs.shape[1:]) else 2)
 
         outputs = np.squeeze(outputs)
         mask, mask_image = self._mask_transform(outputs)

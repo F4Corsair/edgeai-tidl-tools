@@ -23,7 +23,7 @@ TI의 [edgeai-tidl-tools](https://github.com/TexasInstruments/edgeai-tidl-tools)
 |---|---|---|
 | `runtimes/examples/python/basic_example/` | O | 컴파일·추론 진입점 `basic_example.py` |
 | `.../basic_example/custom_config.yaml` | O | **이 포크의 모델 설정.** TI 원본 `config.yaml`은 수정하지 않는다 |
-| `runtimes/examples/python/utils/` | O | 전처리·후처리 (`framework: "yolo"`는 포크에서 추가) |
+| `runtimes/examples/python/utils/` | O | 전처리·후처리 (BGR 변환, `yolo`·`yolox_raw` 후처리, NCHW 분할 출력은 포크에서 추가) |
 | `osrt-model-tools/` | O | ONNX 최적화·수정 도구 |
 | `docs/` | O | TI 문서. `quantization.md`, `model_compilation.md`, `od_meta_arch.md`, `operators.md`, `debugging.md` |
 | `reports/` | O | 작업 보고서. 작성 규칙은 `reports/README.md` (`docs/reports/`는 TI의 연산자 시험표로 별개) |
@@ -75,16 +75,18 @@ docker exec tidl-tools bash -c 'source /home/root/scripts/setup/setup_env.sh J72
 
 - **`--compile`은 원본 ONNX를 덮어쓴다.** shape inference 결과를 같은 경로에 저장한다.
 - **`--compile`은 `model-artifacts/<모델>/artifacts/`를 모두 지우고 시작한다.** 비교가 필요한 결과는 먼저 복사하거나 설정을 다른 모델 키로 나눈다.
-- 여러 프레임을 추론하면 출력이 `frame_1/frame_2/...`로 중첩된다(TI 원본 버그). 수정본은 아카이브 브랜치의 `basic_example.py`에 있다.
+- 전처리는 이미지를 RGB로 읽는다. BGR 모델은 `pre_process_info`에 `reverse_channels: true`를 넣는다. 빠뜨려도 오류가 나지 않고 잘못된 입력으로 양자화된다.
+- 박스 계산 전의 출력을 내는 YOLOX는 `framework: "yolox_raw"`를 쓰고, `meta_arch_type`과 prototxt를 넣지 않는다.
+- `11_02_04_00`에서는 보정 이미지가 많으면 정확도가 무너질 수 있다(TIDL-12412). `stopline`, `traffic_light`는 32장을 유지한다.
 
 ## 새 모델 양자화 절차
 
 1. `models/<모델>/`에 파일을 두고 원본 ONNX의 `sha256sum`을 보고서에 기록한다.
 2. 입출력 shape, 전처리(크기, 색상 순서, mean/scale), 후처리, 검출 모델이면 meta architecture를 확인한다. 알 수 없는 값은 추측하지 말고 사용자에게 묻는다.
-3. `custom_config.yaml`에 항목을 추가한다. 보정 이미지는 모델의 실제 입력 도메인과 맞아야 한다. COCO 이미지가 모든 모델에 맞지는 않는다.
+3. ONNX를 `models/<모델>/work/`에 복사하고, 이 사본을 쓰도록 `custom_config.yaml`에 항목을 추가한다. 보정 이미지는 모델의 실제 입력 도메인과 맞아야 한다. COCO 이미지가 모든 모델에 맞지는 않는다.
 4. float 추론으로 전처리·후처리를 먼저 검증한다.
 5. 8-bit로 컴파일하고(위의 실행 주체 규칙 적용) float 결과와 비교한다. 미지원 연산자와 subgraph 수도 확인한다.
-6. 정확도가 부족하면 보정 이미지 50장 이상 → 일부 레이어 16-bit(`output_feature_16bit_names_list`) → 전체 16-bit 순으로 시도한다.
+6. 정확도가 부족하면 보정 이미지 50장 이상 (위의 TIDL-12412 주의) → 일부 레이어 16-bit(`output_feature_16bit_names_list`) → 전체 16-bit 순으로 시도한다.
 7. 설정, 결과, 한계를 `reports/`에 남긴다.
 
 J721E는 비대칭 양자화를 지원하지 않는다(`quantization_scale_type: 4` 사용 불가).

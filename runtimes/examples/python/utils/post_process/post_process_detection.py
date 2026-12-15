@@ -22,13 +22,19 @@ class PostProcessDetection():
         self.framework = params.get('framework', None)
         self.od_type = params.get('od_type', None)
         self.label_names = []
-        if self.framework == 'yolo' and params.get('labels'):
-            with open(params['labels'], 'r', encoding='utf-8') as f:
-                self.label_names = [line.strip() for line in f]
+        if self.framework in ('yolo', 'yolox_raw') and params.get('labels'):
+            # Either a list of names or the path of a text file with one name per line
+            if isinstance(params['labels'], list):
+                self.label_names = params['labels']
+            else:
+                with open(params['labels'], 'r', encoding='utf-8') as f:
+                    self.label_names = [line.strip() for line in f]
+        self.score_threshold = params.get('score_threshold', 0.3)
+        self.nms_threshold = params.get('nms_threshold', 0.65)
         if self.framework is None and self.od_type is None:
             raise ValueError(f"[ERROR] params is missing 'framework' or 'od_type'")
         
-        supported_framework = ['MMDetection', 'yolo']
+        supported_framework = ['MMDetection', 'yolo', 'yolox_raw']
         supported_od_type = ['SSD', 'YoloV5', 'HasDetectionPostProcLayer', 'EfficientDetLite']
 
         if self.framework:
@@ -90,16 +96,21 @@ class PostProcessDetection():
                         draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
                         detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}]\n"
         
-        # Single output with rows of [xmin, ymin, xmax, ymax, conf, label]
-        elif self.framework == "yolo":
-            for xmin, ymin, xmax, ymax, conf, label in np.reshape(outputs[0], (-1, 6)):
-                if conf > 0.3:
-                    xmin, ymin, xmax, ymax, label = (int(v) for v in (xmin, ymin, xmax, ymax, label))
-                    name = self.label_names[label] if label < len(self.label_names) else str(label)
-                    color = post_process_utils.COLORS_LIST[label % len(post_process_utils.COLORS_LIST)]
-                    draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
-                    draw.text((xmin, ymin - 1), name, fill=color)
-                    detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {name}\n"
+        # yolo: single output with rows of [xmin, ymin, xmax, ymax, conf, label]
+        # yolox_raw: YOLOX head outputs without box decoding and NMS
+        elif self.framework in ("yolo", "yolox_raw"):
+            if self.framework == "yolo":
+                rows = np.reshape(outputs[0], (-1, 6))
+                rows = rows[rows[:, 4] > 0.3]
+            else:
+                rows = self._decode_yolox([output_i[batch] for output_i in outputs], img.width)
+            for xmin, ymin, xmax, ymax, conf, label in rows:
+                xmin, ymin, xmax, ymax, label = (int(v) for v in (xmin, ymin, xmax, ymax, label))
+                name = self.label_names[label] if label < len(self.label_names) else str(label)
+                color = post_process_utils.COLORS_LIST[label % len(post_process_utils.COLORS_LIST)]
+                draw.rectangle(((xmin, ymin), (xmax, ymax)), outline=color, width=2)
+                draw.text((xmin, ymin - 1), name, fill=color)
+                detections += f"{conf:.3f} - [{xmin, ymin, xmax, ymax}], label: {name}\n"
 
         # SSD
         elif self.od_type == "SSD":
@@ -162,3 +173,39 @@ class PostProcessDetection():
 
         img = img.convert("RGB")
         return detections, img
+
+    def _decode_yolox(self, outputs: List[np.ndarray], input_width: int) -> np.ndarray:
+        """
+        Decode raw YOLOX heads and apply class agnostic NMS
+
+        Args:
+            outputs (List[np.ndarray]): One [4 box + 1 objectness + N class, H, W] array of logits per stride
+            input_width (int): Width of the model input
+
+        Returns:
+            np.ndarray: Rows of [xmin, ymin, xmax, ymax, conf, label], highest confidence first
+        """
+        rows = []
+        for output in outputs:
+            channels, height, width = output.shape
+            stride = input_width / width
+            pred = output.reshape(channels, -1).T
+            scores = 1 / (1 + np.exp(-pred[:, 4:]))
+            label = scores[:, 1:].argmax(axis=1)
+            conf = scores[:, 0] * scores[:, 1:].max(axis=1)
+            y, x = np.divmod(np.arange(height * width), width)
+            center = (pred[:, :2] + np.stack([x, y], axis=1)) * stride
+            half_size = np.exp(pred[:, 2:4]) * stride / 2
+            level = np.column_stack([center - half_size, center + half_size, conf, label])
+            rows.append(level[conf >= self.score_threshold])
+        rows = np.concatenate(rows)
+        rows = rows[np.argsort(-rows[:, 4])]
+
+        keep = []
+        while len(rows):
+            best, rows = rows[0], rows[1:]
+            keep.append(best)
+            overlap = np.maximum(np.minimum(best[2:4], rows[:, 2:4]) - np.maximum(best[:2], rows[:, :2]), 0).prod(axis=1)
+            union = (best[2:4] - best[:2]).prod() + (rows[:, 2:4] - rows[:, :2]).prod(axis=1) - overlap
+            rows = rows[overlap / np.maximum(union, 1e-10) <= self.nms_threshold]
+        return np.array(keep).reshape(-1, 6)

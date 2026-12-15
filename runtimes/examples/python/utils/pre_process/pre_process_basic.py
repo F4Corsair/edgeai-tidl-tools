@@ -13,6 +13,8 @@ class PreProcessBasic():
         """
         self.input_mean = params.get('input_mean', [0, 0, 0])
         self.input_scale = params.get('input_scale', [1, 1, 1])
+        # Images are loaded as RGB. Set for models that expect BGR (mean/scale are then in BGR order)
+        self.reverse_channels = params.get('reverse_channels', False)
 
     def process(self, input: np.ndarray, format : str) -> np.ndarray:
         """
@@ -29,6 +31,9 @@ class PreProcessBasic():
         if format not in ("NCHW", "NHWC"):
             raise ValueError(f"[ERROR] Invalid format {format}. Supported formats: {', '.join(supported_formats)}")
         
+        if self.reverse_channels:
+            input = np.ascontiguousarray(np.flip(input, axis=1 if format == "NCHW" else 3))
+
         if format == "NCHW":
             for mean, scale, ch in zip(self.input_mean, self.input_scale, range(input.shape[1])):
                 input[:, ch, :, :] = (input[:, ch, :, :] - mean) * scale
