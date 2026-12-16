@@ -77,6 +77,7 @@ docker exec tidl-tools bash -c 'source /home/root/scripts/setup/setup_env.sh J72
 - **`--compile`은 원본 ONNX를 덮어쓴다.** shape inference 결과를 같은 경로에 저장한다.
 - **`--compile`은 `model-artifacts/<모델>/artifacts/`를 모두 지우고 시작한다.** 비교가 필요한 결과는 먼저 복사하거나 설정을 다른 모델 키로 나눈다.
 - 전처리는 이미지를 RGB로 읽는다. BGR 모델은 `pre_process_info`에 `reverse_channels: true`를 넣는다. 빠뜨려도 오류가 나지 않고 잘못된 입력으로 양자화된다.
+- `stopline` 출력의 아래 8줄(408~415행)은 패딩이며 값이 무의미하다. 정지선으로 잘못 나오므로 반드시 버린다. `basic_example.py`의 결과 이미지에는 남아 있다.
 - 박스 계산 전의 출력을 내는 YOLOX는 `framework: "yolox_raw"`를 쓰고, `meta_arch_type`과 prototxt를 넣지 않는다.
 - `11_02_04_00`에서는 보정 이미지가 많으면 정확도가 무너질 수 있다(TIDL-12412). `stopline`, `traffic_light`는 32장을 유지한다.
 
