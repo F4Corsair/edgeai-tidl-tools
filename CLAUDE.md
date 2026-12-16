@@ -1,6 +1,6 @@
 # edgeai-tidl-tools 포크: TDA4VM 모델 양자화 작업
 
-TI의 [edgeai-tidl-tools](https://github.com/TexasInstruments/edgeai-tidl-tools)를 포크해, 사용자가 전달하는 모델을 TIDL로 양자화·컴파일하는 저장소다. 기준 버전은 태그 `11_02_04_00`, 대상 SoC는 **J721E(TDA4VM)**.
+TI의 [edgeai-tidl-tools](https://github.com/TexasInstruments/edgeai-tidl-tools)를 포크해, 사용자가 전달하는 모델을 TIDL로 양자화·컴파일하는 저장소다. 기준 버전은 태그 `11_02_04_00`, 대상 SoC는 **J721E(TDA4VM)**. 보드는 BeagleBone AI-64이며 RTOS SDK 11.02.00.06을 쓴다.
 
 사용자와의 대화와 보고서는 한국어로, 커밋 메시지는 영어로 쓴다.
 
@@ -29,6 +29,7 @@ TI의 [edgeai-tidl-tools](https://github.com/TexasInstruments/edgeai-tidl-tools)
 | `reports/` | O | 작업 보고서. 작성 규칙은 `reports/README.md` (`docs/reports/`는 TI의 연산자 시험표로 별개) |
 | `models/<모델>/` | X | 입력 모델(ONNX, prototxt, labels) |
 | `dataset/calibration/` | X | 보정용 COCO 이미지 148장 |
+| `dataset/validation/` | X | `stopline`, `traffic_light` 검증 표본. `evaluate_dilemma_zone.py`로 평가한다. 보정에 쓰지 않는다 |
 | `runtimes/examples/model-artifacts/<모델>/artifacts/` | X | 컴파일 결과 |
 | `tools/` | X | TIDL tools (J721E) |
 | `archive/11_02_04_00/` | X | 이전 작업의 모델·산출물·출력 스냅샷. 수정 금지 |
