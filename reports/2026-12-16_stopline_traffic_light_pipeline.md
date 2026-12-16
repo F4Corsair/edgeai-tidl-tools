@@ -68,7 +68,7 @@
 ### 방법 A: ONNX Runtime + CPU 전·후처리 (먼저 권장)
 
 - 전달본의 `preprocess()`, `prepare_input()`, `postprocess()`, `decode()`를 그대로 쓰고 추론만 `TIDLExecutionProvider`로 실행한다.
-- SDK에 포함된 Linux 이미지(`tisdk-adas-image`)에는 ONNX Runtime 1.15.0, TIDL 실행 라이브러리, OpenCV, NumPy, Pillow가 들어 있다. **포팅한 보드 이미지에도 있는지는 확인이 필요하다.**
+- SDK에 포함된 Linux 이미지(`tisdk-adas-image`)에는 ONNX Runtime 1.15.0, TIDL 실행 라이브러리, OpenCV, NumPy, Pillow가 들어 있다. 포팅한 보드(Debian 13.8)에서도 `sudo python3.12`로 ONNX Runtime 1.15.0과 TIDL 추론이 검증됐다([포팅 기록](https://github.com/F4Corsair/bbai64-tidl-port)).
 - PC에서 검증한 코드와 같아 정확도 문제를 구분하기 쉽다. 대신 CPU 부담이 있고, 입출력을 공유 메모리로 복사하는 과정을 피할 수 없다.
 
 ### 방법 B: TIOVX 그래프 (속도가 부족할 때)
@@ -203,6 +203,5 @@ D435i는 1080p로 받아도 정지선이 조금 확대된다. 신호등 크롭�
 
 ## 7. 확인이 필요한 것
 
-- 포팅한 보드 이미지에 ONNX Runtime과 TIDL 실행 라이브러리가 있는지
-- 실제로 쓸 카메라, 해상도, 출력 형식(NV12, YUYV, RGB), 장착 각도
+- 실제로 쓸 카메라와 장착 각도. 포팅 기록에는 D435i의 1920×1080 YUYV 30fps 입력이 확인되어 있다. YUYV를 RGB/BGR로 바꾸는 과정이 추가로 필요하다
 - 보드에서 전처리·추론·후처리 각각의 시간
